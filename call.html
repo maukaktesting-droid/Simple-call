@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVA — Simple Call</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--bg:#080b14;--panel:#111a2b;--line:#26334b;--muted:#8996af;--blue:#647aff;--cyan:#39d9eb;--green:#38dba1;--red:#f05270}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 10% 0%,#1a2851,transparent 42%),radial-gradient(ellipse at 100% 100%,#123a42,transparent 40%),var(--bg);font-family:Inter,sans-serif;color:#f7f8ff;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.hidden{display:none!important}
+.app{max-width:1100px;margin:auto;padding:20px}
+nav{height:65px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800}
+.logo{height:42px;width:42px;border-radius:14px;background:linear-gradient(135deg,#637aff,#32d8e9);display:grid;place-items:center;font-size:23px}
+.brand small{display:block;font-size:9px;letter-spacing:3px;color:#91a0ba;margin-top:3px}
+.status-pill{font-size:11px;color:var(--muted);background:#17243a;padding:10px 14px;border-radius:30px;border:1px solid var(--line)}
+main{padding:30px 0}
+.hero{text-align:center;margin:20px 0 30px}
+.hero h1{font-size:clamp(28px,5vw,44px);letter-spacing:-2px;margin:0 0 12px}
+.gradient{background:linear-gradient(90deg,#8294ff,#3cdeeb);background-clip:text;color:transparent}
+.hero p,.muted{font-size:13px;color:var(--muted);line-height:1.7}
+.card{background:linear-gradient(145deg,#151f33,#101728);border:1px solid var(--line);border-radius:21px;padding:23px;box-shadow:0 20px 60px #0003}
+.auth{max-width:420px;margin:25px auto}
+h2{font-size:20px;margin:0 0 8px}
+.sub{font-size:12px;color:var(--muted);margin-bottom:22px;line-height:1.6}
+.field{margin-bottom:15px}
+label{display:block;font-size:12px;color:#bbc6db;margin-bottom:8px}
+input{width:100%;background:#0a1221;border:1px solid var(--line);padding:14px;border-radius:11px;color:white;outline:none}
+input:focus{border-color:var(--blue)}
+.btn{padding:13px 16px;border-radius:11px;color:white;font-weight:700;font-size:12px;transition:.2s}
+.btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.primary{background:linear-gradient(120deg,#687fff,#4b60d9)}
+.secondary{background:#202d45;border:1px solid #354461}
+.danger{background:#572236;color:#ff91a5}
+.full{width:100%}
+.switch{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
+.switch span{color:#91a3ff;font-weight:700;cursor:pointer}
+#message{font-size:12px;margin-top:14px;line-height:1.5}
+.error{color:#ff8295}.success{color:#51e2ad}
+.dashboard{max-width:850px;margin:auto}
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.welcome h2{margin:0 0 5px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.action-icon{width:48px;height:48px;border-radius:15px;background:#26375f;display:grid;place-items:center;font-size:23px;margin-bottom:20px}
+.action-card p{font-size:12px;color:var(--muted);line-height:1.7;min-height:40px}
+.call{max-width:950px;margin:auto}
+.call-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.code{font-size:12px;color:var(--muted);margin-top:8px}
+.code b{letter-spacing:3px;color:#92a3ff}
+.videos{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.video-box{position:relative;aspect-ratio:16/10;background:#060b15;border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.video-box video{width:100%;height:100%;object-fit:cover}
+.video-label{position:absolute;bottom:12px;left:12px;background:#0009;padding:8px 12px;border-radius:9px;font-size:11px}
+.placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+.control{width:54px;height:54px;border-radius:17px;background:#202c43;color:white;font-size:20px;border:1px solid var(--line)}
+.control.off{background:#6a253a}
+.control.end{background:#d53d5b;width:65px}
+.call-status{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
+.footer{text-align:center;color:#536079;font-size:10px;margin:45px 0 15px}
+@media(max-width:650px){.app{padding:15px}.actions{grid-template-columns:1fr}.videos{grid-template-columns:1fr}.video-box{aspect-ratio:16/10}.card{padding:19px}.welcome{align-items:flex-start}main{padding-top:15px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+ <div class="brand"><div class="logo">N</div><div>NOVA<small>SIMPLE CALL</small></div></div>
+ <div class="status-pill" id="navStatus">● Offline</div>
+</nav>
+
+<main>
+<section id="authSection">
+ <div class="hero">
+  <h1>Connect <span class="gradient">Without Limits.</span></h1>
+  <p>Voice and video communication made simple.<br>Connect with everyone, everywhere.</p>
+ </div>
+ <div class="card auth">
+  <h2 id="authTitle">Welcome Back</h2>
+  <div class="sub" id="authSub">Login untuk melanjutkan ke NOVA.</div>
+  <form id="authForm">
+   <div class="field"><label>Email</label><input id="email" type="email" required placeholder="nama@email.com" autocomplete="email"></div>
+   <div class="field"><label>Password</label><input id="password" type="password" minlength="6" required placeholder="Minimal 6 karakter" autocomplete="current-password"></div>
+   <button class="btn primary full" id="authButton">Sign In →</button>
+  </form>
+  <div class="switch" id="switchText">Belum punya akun? <span id="switchAuth">Create Account</span></div>
+  <div id="message"></div>
+  <p class="muted">Secure authentication powered by Supabase.</p>
+ </div>
+</section>
+
+<section id="dashboard" class="dashboard hidden">
+ <div class="welcome">
+  <div><h2>Welcome to NOVA 👋</h2><div class="muted" id="userEmail"></div></div>
+  <button class="btn secondary" id="logoutBtn">Logout</button>
+ </div>
+ <div class="hero">
+  <h1>Your <span class="gradient">Call Space.</span></h1>
+  <p>Create a room or join your friend's room.</p>
+ </div>
+ <div class="actions">
+  <div class="card action-card">
+   <div class="action-icon">＋</div><h2>Create Room</h2>
+   <p>Buat ruang panggilan baru dan bagikan kode kepada teman.</p>
+   <button class="btn primary full" id="createRoom">Create New Room →</button>
+  </div>
+  <div class="card action-card">
+   <div class="action-icon">⌕</div><h2>Join Room</h2>
+   <p>Masukkan kode room yang diberikan temanmu.</p>
+   <div class="field"><input id="roomInput" maxlength="8" placeholder="ROOM CODE" style="text-transform:uppercase"></div>
+   <button class="btn secondary full" id="joinRoom">Join Call →</button>
+  </div>
+ </div>
+ <div class="call-status" id="dashMessage"></div>
+</section>
+
+<section id="callSection" class="call hidden">
+ <div class="call-head">
+  <div><h2>Live <span class="gradient">Call ●</span></h2><div class="code">ROOM: <b id="roomDisplay"></b></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn primary hidden" id="startCallBtn">Start Call</button>
+   <button class="btn secondary" id="copyRoom">Copy Code</button>
+  </div>
+ </div>
+ <div class="videos">
+  <div class="video-box"><video id="localVideo" autoplay muted playsinline></video><div class="placeholder" id="localPlaceholder">Camera preview</div><div class="video-label">You</div></div>
+  <div class="video-box"><video id="remoteVideo" autoplay playsinline></video><div class="placeholder" id="remotePlaceholder">Waiting for participant...</div><div class="video-label">Remote User</div></div>
+ </div>
+ <div class="controls">
+  <button class="control" id="micBtn" title="Microphone">🎙</button>
+  <button class="control" id="cameraBtn" title="Camera">📷</button>
+  <button class="control" id="shareBtn" title="Share screen">▣</button>
+  <button class="control end" id="endBtn" title="End call">✕</button>
+ </div>
+ <div class="call-status" id="callStatus">Connecting...</div>
+</section>
+</main>
+<div class="footer">NOVA SIMPLE CALL · CONNECT WITH EVERYONE</div>
+</div>
+
+<script>
+// =============== SUPABASE CONFIG ===============
+const SUPABASE_URL="https://mmxsntsqhoixchyirvdf.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_ezje4Y7W52p2lRYcjMSJsA_-ZjQoWFQ";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+// =============== APP STATE ===============
+const $=id=>document.getElementById(id);
+let currentUser=null,isRegister=false;
+let channel=null,peer=null,localStream=null,screenStream=null;
+let roomCode="",isHost=false,remoteId=null,pendingIce=[];
+let makingOffer=false,ignoreOffer=false,callStarted=false;
+let roomGeneration=0;
+
+function msg(t,type="error"){$("message").textContent=t;$("message").className=type}
+function status(t){$("callStatus").textContent=t}
+function showDashboard(){
+ $("authSection").classList.add("hidden");
+ $("callSection").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("userEmail").textContent=currentUser.email||"NOVA User";
+ $("navStatus").textContent="● Online";
+ $("navStatus").style.color="var(--green)";
+}
+
+function switchAuth(){
+ isRegister=!isRegister;
+ $("authTitle").textContent=isRegister?"Create Account":"Welcome Back";
+ $("authSub").textContent=isRegister?"Buat akun NOVA baru.":"Login untuk melanjutkan ke NOVA.";
+ $("authButton").textContent=isRegister?"Create Account →":"Sign In →";
+ $("switchText").innerHTML=isRegister?'Sudah punya akun? <span id="switchAuth">Sign In</span>':'Belum punya akun? <span id="switchAuth">Create Account</span>';
+ $("switchAuth").onclick=switchAuth;
+ msg("");
+}
+$("switchAuth").onclick=switchAuth;
+
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();
+ const email=$("email").value.trim(),password=$("password").value;
+ const button=$("authButton");
+ button.disabled=true;button.textContent="Please wait...";
+ try{
+  if(isRegister){
+   const {data,error}=await db.auth.signUp({email,password});
+   if(error)throw error;
+   if(data.session){
+    currentUser=data.user;showDashboard();
+   }else{
+    isRegister=false;
+    $("authTitle").textContent="Welcome Back";
+    $("authSub").textContent="Login untuk melanjutkan ke NOVA.";
+    $("authButton").textContent="Sign In →";
+    $("switchText").innerHTML='Belum punya akun? <span id="switchAuth">Create Account</span>';
+    $("switchAuth").onclick=switchAuth;
+    msg("Akun berhasil dibuat. Silakan login jika diperlukan.","success");
+   }
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   currentUser=data.user;showDashboard();
+  }
+ }catch(err){msg(err.message||"Authentication failed");}
+ finally{button.disabled=false;if(!isRegister)$("authButton").textContent="Sign In →";}
+};
+
+$("logoutBtn").onclick=async()=>{
+ await leaveRoom();
+ await db.auth.signOut();
+ currentUser=null;
+ $("dashboard").classList.add("hidden");
+ $("authSection").classList.remove("hidden");
+ $("navStatus").textContent="● Offline";
+ $("navStatus").style.color="var(--muted)";
+};
+
+(async()=>{
+ const {data}=await db.auth.getSession();
+ if(data.session){currentUser=data.session.user;showDashboard();}
+})();
+
+// =============== WEBRTC ===============
+const rtcConfig={
+ iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"}
+ ]
+};
+
+function generateCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+
+async function getMedia(){
+ if(localStream&&localStream.getTracks().some(t=>t.readyState==="live"))return localStream;
+ localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});
+ $("localVideo").srcObject=localStream;
+ $("localPlaceholder").classList.add("hidden");
+ return localStream;
+}
+
+function sendEvent(event,payload={}){
+ if(!channel)return Promise.resolve();
+ return channel.send({type:"broadcast",event,payload});
+}
+
+async function enterRoom(code,host){
+ await leaveRoom();
+ const generation=++roomGeneration;
+ try{
+  await getMedia();
+  roomCode=code;isHost=host;remoteId=null;pendingIce=[];callStarted=false;
+  $("roomDisplay").textContent=code;
+  $("dashboard").classList.add("hidden");
+  $("callSection").classList.remove("hidden");
+  $("startCallBtn").classList.toggle("hidden",!host);
+  $("remotePlaceholder").textContent="Waiting for participant...";
+  status("Joining room...");
+
+  peer=new RTCPeerConnection(rtcConfig);
+  localStream.getTracks().forEach(track=>peer.addTrack(track,localStream));
+
+  peer.ontrack=e=>{
+   if(e.streams[0]){
+    $("remoteVideo").srcObject=e.streams[0];
+    $("remotePlaceholder").classList.add("hidden");
+   }
+   status("Call connected ✓");
+  };
+
+  peer.onicecandidate=e=>{
+   if(e.candidate)sendEvent("ice",{candidate:e.candidate.toJSON()});
+  };
+
+  peer.onconnectionstatechange=()=>{
+   if(!peer)return;
+   const s=peer.connectionState;
+   if(s==="connected")status("Call connected ✓");
+   if(s==="disconnected")status("Connection interrupted...");
+   if(s==="failed")status("Connection failed. Check network.");
+  };
+
+  channel=db.channel("nova-call-"+code,{
+   config:{broadcast:{self:false},presence:{key:currentUser.id}}
+  });
+
+  channel
+  .on("presence",{event:"sync"},()=>{
+   if(generation!==roomGeneration)return;
+   const members=channel.presenceState();
+   const others=Object.keys(members).filter(id=>id!==currentUser.id);
+   if(others.length){
+    remoteId=others[0];
+    $("remotePlaceholder").textContent="Participant joined";
+    status(isHost?"Participant joined. Press Start Call.":"Waiting for host to start the call...");
+   }else{
+    remoteId=null;
+    $("remotePlaceholder").textContent="Waiting for participant...";
+    status("Room ready. Share your code.");
+   }
+  })
+  .on("broadcast",{event:"offer"},async({payload})=>{
+   if(isHost||!peer)return;
+   try{
+    await peer.setRemoteDescription(payload.offer);
+    await flushIce();
+    const answer=await peer.createAnswer();
+    await peer.setLocalDescription(answer);
+    await sendEvent("answer",{answer:peer.localDescription});
+    status("Connecting to host...");
+   }catch(e){status("Offer error: "+e.message);}
+  })
+  .on("broadcast",{event:"answer"},async({payload})=>{
+   if(!isHost||!peer)return;
+   try{
+    await peer.setRemoteDescription(payload.answer);
+    await flushIce();
+    status("Answer received. Connecting...");
+   }catch(e){status("Answer error: "+e.message);}
+  })
+  .on("broadcast",{event:"ice"},async({payload})=>{
+   if(!peer||!payload.candidate)return;
+   try{
+    const candidate=new RTCIceCandidate(payload.candidate);
+    if(peer.remoteDescription)await peer.addIceCandidate(candidate);
+    else pendingIce.push(candidate);
+   }catch(e){console.warn(e);}
+  })
+  .on("broadcast",{event:"hangup"},()=>{
+   resetPeer();
+   status("Participant ended the call.");
+  })
+  .subscribe(async s=>{
+   if(s==="SUBSCRIBED"&&generation===roomGeneration){
+    await channel.track({user_id:currentUser.id,joined_at:new Date().toISOString()});
+    status("Room ready. Share your code.");
+   }
+  });
+ }catch(e){
+  alert("Kamera/mikrofon tidak dapat diakses: "+e.message);
+  await leaveRoom();
+  $("callSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+ }
+}
+
+async function flushIce(){
+ if(!peer||!peer.remoteDescription)return;
+ const items=[...pendingIce];pendingIce=[];
+ for(const c of items){
+  try{await peer.addIceCandidate(c);}catch(e){console.warn(e);}
+ }
+}
+
+async function startCall(){
+ if(!isHost||!peer||!remoteId){status("Wait for a participant first.");return;}
+ if(callStarted)return;
+ try{
+  callStarted=true;
+  const offer=await peer.createOffer();
+  await peer.setLocalDescription(offer);
+  await sendEvent("offer",{offer:peer.localDescription});
+  status("Calling participant...");
+ }catch(e){callStarted=false;status("Call failed: "+e.message);}
+}
+
+$("createRoom").onclick=()=>enterRoom(generateCode(),true);
+$("joinRoom").onclick=()=>{
+ const code=$("roomInput").value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{6}$/.test(code)){
+  $("dashMessage").textContent="Kode room harus 6 karakter.";
+  return;
+ }
+ enterRoom(code,false);
+};
+$("startCallBtn").onclick=startCall;
+$("copyRoom").onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(roomCode);
+  $("copyRoom").textContent="Copied ✓";
+  setTimeout(()=>$("copyRoom").textContent="Copy Code",1500);
+ }catch(e){alert("Room code: "+roomCode);}
+};
+
+function resetPeer(){
+ if(peer){
+  peer.ontrack=null;peer.onicecandidate=null;
+  peer.close();peer=null;
+ }
+ $("remoteVideo").srcObject=null;
+ $("remotePlaceholder").classList.remove("hidden");
+ $("remotePlaceholder").textContent="Waiting for participant...";
+ pendingIce=[];callStarted=false;
+}
+
+async function leaveRoom(){
+ roomGeneration++;
+ if(channel){
+  try{
+   if(peer)await channel.send({type:"broadcast",event:"hangup",payload:{}});
+   await db.removeChannel(channel);
+  }catch(e){console.warn(e);}
+  channel=null;
+ }
+ resetPeer();
+ if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
+ if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}
+ $("localVideo").srcObject=null;
+ $("remoteVideo").srcObject=null;
+ $("localPlaceholder").classList.remove("hidden");
+ $("remotePlaceholder").classList.remove("hidden");
+ $("micBtn").textContent="🎙";$("micBtn").classList.remove("off");
+ $("cameraBtn").textContent="📷";$("cameraBtn").classList.remove("off");
+ roomCode="";remoteId=null;
+}
+
+$("endBtn").onclick=async()=>{
+ await leaveRoom();
+ $("callSection").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+};
+
+$("micBtn").onclick=()=>{
+ const track=localStream?.getAudioTracks()[0];if(!track)return;
+ track.enabled=!track.enabled;
+ $("micBtn").textContent=track.enabled?"🎙":"🔇";
+ $("micBtn").classList.toggle("off",!track.enabled);
+};
+$("cameraBtn").onclick=()=>{
+ const track=localStream?.getVideoTracks()[0];if(!track)return;
+ track.enabled=!track.enabled;
+ $("cameraBtn").textContent=track.enabled?"📷":"🚫";
+ $("cameraBtn").classList.toggle("off",!track.enabled);
+};
+
+$("shareBtn").onclick=async()=>{
+ if(!peer||!localStream)return;
+ try{
+  screenStream=await navigator.mediaDevices.getDisplayMedia({video:true});
+  const screenTrack=screenStream.getVideoTracks()[0];
+  const sender=peer.getSenders().find(s=>s.track?.kind==="video");
+  if(sender)await sender.replaceTrack(screenTrack);
+  $("localVideo").srcObject=screenStream;
+  screenTrack.onended=async()=>{
+   const camera=localStream?.getVideoTracks()[0];
+   if(camera&&sender)await sender.replaceTrack(camera);
+   $("localVideo").srcObject=localStream;
+   screenStream=null;
+  };
+ }catch(e){console.log("Screen sharing cancelled",e);}
+};
+</script>
+</body>
+</html>
